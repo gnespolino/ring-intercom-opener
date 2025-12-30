@@ -1,10 +1,10 @@
-# Examples: Riutilizzo della Business Logic
+# Examples: Reusing Business Logic
 
-Questi esempi dimostrano come la logica di business di Ring Intercom possa essere riutilizzata in diversi contesti senza alcuna modifica.
+These examples demonstrate how Ring Intercom's business logic can be reused in different contexts without any modification.
 
 ## FastAPI Web Application
 
-`fastapi_webapp.py` mostra come usare gli stessi **use cases** in un'API REST.
+`fastapi_webapp.py` shows how to use the same **use cases** in a REST API.
 
 ### Setup
 
@@ -12,30 +12,30 @@ Questi esempi dimostrano come la logica di business di Ring Intercom possa esser
 pip install fastapi uvicorn
 ```
 
-### Esecuzione
+### Execution
 
 ```bash
 PYTHONPATH=src uvicorn examples.fastapi_webapp:app --reload
 ```
 
-### Endpoints Disponibili
+### Available Endpoints
 
-- `GET /devices` - Lista tutti i dispositivi Ring
-- `POST /unlock` - Sblocca il portone (con device_id opzionale)
+- `GET /devices` - List all Ring devices
+- `POST /unlock` - Unlock the door (with optional device_id)
 - `GET /health` - Health check
 
-### Esempio di utilizzo
+### Usage Example
 
 ```bash
-# Lista dispositivi
+# List devices
 curl http://localhost:8000/devices
 
-# Sblocca (auto-detect intercom)
+# Unlock (auto-detect intercom)
 curl -X POST http://localhost:8000/unlock \
   -H "Content-Type: application/json" \
   -d '{}'
 
-# Sblocca dispositivo specifico
+# Unlock specific device
 curl -X POST http://localhost:8000/unlock \
   -H "Content-Type: application/json" \
   -d '{"device_id": "123456"}'
@@ -43,21 +43,21 @@ curl -X POST http://localhost:8000/unlock \
 
 ## KDE Notification Integration
 
-`cli/notify.py` mostra come usare `AutoUnlockUseCase` con **callbacks** per integrare notifiche desktop.
+`cli/notify.py` shows how to use `AutoUnlockUseCase` with **callbacks** to integrate desktop notifications.
 
-### Pattern Callback
+### Callback Pattern
 
 ```python
-# Crea il notification service
+# Create the notification service
 notification_service = KDENotificationService()
 
-# Definisci il callback per quando arriva una chiamata
+# Define the callback for when a call arrives
 def on_call_detected(device_id: str) -> None:
-    device_name = device_names.get(device_id, "Sconosciuto")
+    device_name = device_names.get(device_id, "Unknown")
 
     async def show_notification() -> None:
         async def handle_open_clicked() -> None:
-            # Questa funzione viene chiamata quando l'utente clicca "Apri"
+            # This function is called when the user clicks "Open"
             await service.unlock_door(device_id)
             logger.info(f"✅ Door unlocked for {device_name}")
 
@@ -69,34 +69,34 @@ def on_call_detected(device_id: str) -> None:
 
     asyncio.create_task(show_notification())
 
-# Passa il callback al use case
+# Pass the callback to the use case
 use_case = AutoUnlockUseCase(
     service=service,
-    on_call_detected=on_call_detected,  # Callback invece di auto-unlock
+    on_call_detected=on_call_detected,  # Callback instead of auto-unlock
 )
 ```
 
-Questo pattern permette di **personalizzare il comportamento** senza modificare la business logic.
+This pattern allows **customizing behavior** without modifying the business logic.
 
-## Altri Esempi Possibili
+## Other Possible Examples
 
-La stessa logica potrebbe essere riutilizzata in:
+The same logic could be reused in:
 
-- **Django Web App** - Views che chiamano use cases
-- **Telegram Bot** - Handler che chiamano use cases (callback per inviare messaggi)
-- **Home Assistant Integration** - Component che chiama use cases
-- **GraphQL API** - Resolvers che chiamano use cases
-- **Desktop GUI (Qt/Tkinter)** - Event handlers che chiamano use cases
-- **Discord Bot** - Slash commands che chiamano use cases
+- **Django Web App** - Views calling use cases
+- **Telegram Bot** - Handlers calling use cases (callback to send messages)
+- **Home Assistant Integration** - Component calling use cases
+- **GraphQL API** - Resolvers calling use cases
+- **Desktop GUI (Qt/Tkinter)** - Event handlers calling use cases
+- **Discord Bot** - Slash commands calling use cases
 
-## Pattern Chiave
+## Key Patterns
 
-Tutti gli esempi seguono lo stesso pattern:
+All examples follow the same pattern:
 
-1. **Inizializza il service** (infrastruztura)
-2. **Crea il use case** passando il service
-3. **Chiama `use_case.execute()`** con i parametri necessari
-4. **Gestisci le eccezioni** specifiche del dominio
-5. **Formatta l'output** per il contesto specifico (JSON, CLI, GUI, ecc.)
+1. **Initialize the service** (infrastructure)
+2. **Create the use case** passing the service
+3. **Call `use_case.execute()`** with necessary parameters
+4. **Handle exceptions** specific to the domain
+5. **Format the output** for the specific context (JSON, CLI, GUI, etc.)
 
-La business logic rimane **invariata e testabile** indipendentemente dal contesto di utilizzo.
+The business logic remains **unchanged and testable** regardless of the usage context.

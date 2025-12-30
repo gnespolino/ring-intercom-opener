@@ -1,83 +1,83 @@
 # Ring Intercom Auto-Opener
 
-Applicazione Python asincrona per interagire con il Ring Intercom. Permette di aprire il portone manualmente da CLI o di restare in ascolto e aprire automaticamente quando qualcuno suona.
+Asynchronous Python application to interact with Ring Intercom. Allows manual door opening via CLI or listening and automatic opening when someone rings.
 
-## Requisiti
+## Requirements
 
 - Python 3.12+
 - [Poetry](https://python-poetry.org/)
-- [Just](https://github.com/casey/just) (opzionale, ma raccomandato)
-- Un account Ring con Ring Intercom configurato
-- KDE Plasma (opzionale, per le notifiche desktop)
+- [Just](https://github.com/casey/just) (optional, but recommended)
+- A Ring account with Ring Intercom configured
+- KDE Plasma (optional, for desktop notifications)
 
-## Setup Rapido
+## Quick Setup
 
-1.  **Installazione dipendenze**:
+1.  **Install dependencies**:
     ```bash
     just setup
     ```
 
-2.  **Autenticazione**:
-    Esegui lo script di autenticazione per generare il token (richiede 2FA):
+2.  **Authentication**:
+    Run the authentication script to generate the token (requires 2FA):
     ```bash
     just auth
     ```
-    Il token verrà salvato in `ring_token_cache.json`. **Non condividere questo file.**
+    The token will be saved in `ring_token_cache.json`. **Do not share this file.**
 
-## Utilizzo
+## Usage
 
-### Apertura Automatica (Daemon)
+### Automatic Opening (Daemon)
 
-**Console mode** - Resta in ascolto di chiamate in arrivo e apre il portone immediatamente:
+**Console mode** - Listens for incoming calls and opens the door immediately:
 ```bash
 just run
 ```
 
-**KDE Notification mode** - Mostra una notifica desktop con pulsante "Apri" quando arriva una chiamata:
+**KDE Notification mode** - Shows a desktop notification with an "Open" button when a call arrives:
 ```bash
 just notify
 ```
-Perfetto per ambienti desktop KDE Plasma. Quando qualcuno suona, appare una notifica interattiva che permette di aprire il portone con un click.
+Perfect for KDE Plasma desktop environments. When someone rings, an interactive notification appears allowing you to open the door with a click.
 
-### Apertura Manuale
-Comando rapido per sbloccare il portone dalla riga di comando:
+### Manual Opening
+Quick command to unlock the door from the command line:
 ```bash
 just unlock
 ```
 
-### Test Notifiche
-Testa le notifiche KDE senza dover suonare al citofono:
+### Notification Test
+Test KDE notifications without having to ring the intercom:
 ```bash
 just test-notify
 ```
 
-## Struttura del Progetto
+## Project Structure
 
-Il progetto segue **Clean Architecture** con separazione completa tra business logic e presentazione:
+The project follows **Clean Architecture** with complete separation between business logic and presentation:
 
-- `src/ring_intercom/core/`: Interfacce e logica di dominio (eccezioni, DTO)
-- `src/ring_intercom/usecases/`: Business logic riutilizzabile (list devices, unlock, auto-unlock)
-- `src/ring_intercom/infra/`: Implementazioni concrete
-  - `ring/`: Integrazione con `python-ring-doorbell`
-  - `notifications/`: Servizio notifiche KDE via DBus
-- `src/ring_intercom/cli/`: Entry points CLI (main, unlock, notify, test_notify)
-- `examples/`: Esempi di riutilizzo (FastAPI, ecc.)
+- `src/ring_intercom/core/`: Interfaces and domain logic (exceptions, DTOs)
+- `src/ring_intercom/usecases/`: Reusable business logic (list devices, unlock, auto-unlock)
+- `src/ring_intercom/infra/`: Concrete implementations
+  - `ring/`: Integration with `python-ring-doorbell`
+  - `notifications/`: KDE notification service via DBus
+- `src/ring_intercom/cli/`: CLI entry points (main, unlock, notify, test_notify)
+- `examples/`: Reuse examples (FastAPI, etc.)
 
-La business logic è completamente separata dalla CLI e può essere riutilizzata in webapp, bot Telegram, Home Assistant, ecc.
+The business logic is completely separated from the CLI and can be reused in webapps, Telegram bots, Home Assistant, etc.
 
-## Sviluppo
+## Development
 
-### Linting e Formattazione
-Il progetto utilizza `ruff` per il linting/formattazione e `mypy` per il controllo dei tipi.
+### Linting and Formatting
+The project uses `ruff` for linting/formatting and `mypy` for type checking.
 ```bash
-just format  # Formatta il codice
-just lint    # Esegue i controlli statici
+just format  # Formats the code
+just lint    # Runs static checks
 ```
 
-### Test
-Esegui la suite di test con pytest:
+### Tests
+Run the test suite with pytest:
 ```bash
 just test
 ```
 
-Il progetto ha una coverage del 100% sui use cases.
+The project has 100% coverage on use cases.
