@@ -1,0 +1,35 @@
+set shell := ["bash", "-c"]
+
+default:
+    @just --list
+
+# Install dependencies
+setup:
+    poetry install
+
+# Run formatting and linting
+format:
+    poetry run ruff format .
+    poetry run ruff check --fix .
+
+# Run static analysis
+lint:
+    poetry run ruff check .
+    poetry run mypy src
+
+# Run tests
+test:
+    PYTHONPATH=src poetry run pytest
+
+# Authenticate with Ring (Interactive)
+auth:
+    PYTHONPATH=src poetry run python -m ring_intercom.infra.ring.auth
+
+# Run the main application (auto-unlock daemon)
+run:
+    PYTHONPATH=src poetry run python -m ring_intercom.cli.main
+
+# Manually unlock the door
+unlock:
+    PYTHONPATH=src poetry run python -m ring_intercom.cli.unlock
+

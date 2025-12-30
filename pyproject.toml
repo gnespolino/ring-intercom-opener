@@ -1,0 +1,36 @@
+[tool.poetry]
+name = "ring-intercom-opener"
+version = "0.1.0"
+description = "Auto opener for Ring Intercom"
+authors = ["Giuseppe <giuseppe@example.com>"]
+readme = "README.md"
+packages = [{include = "ring_intercom", from = "src"}]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+ring-doorbell = "^0.9.13"
+
+
+[tool.poetry.group.dev.dependencies]
+ruff = "^0.14.10"
+mypy = "^1.19.1"
+pytest = "^9.0.2"
+pytest-asyncio = "^1.3.0"
+pytest-cov = "^7.0.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I", "UP"]
+ignore = []
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
