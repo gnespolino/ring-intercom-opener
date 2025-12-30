@@ -25,9 +25,13 @@ test:
 auth:
     PYTHONPATH=src poetry run python -m ring_intercom.infra.ring.auth
 
-# Run the main application (auto-unlock daemon)
+# Run the main application (auto-unlock daemon - console logging)
 run:
     PYTHONPATH=src poetry run python -m ring_intercom.cli.main
+
+# Run with KDE desktop notifications (shows popup with "Apri" button)
+notify:
+    PYTHONPATH=src poetry run python -m ring_intercom.cli.notify
 
 # Manually unlock the door
 unlock:

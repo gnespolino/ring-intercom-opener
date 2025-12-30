@@ -1,6 +1,5 @@
 """Use case for manually unlocking a door."""
 
-
 from ring_intercom.core.exceptions import DeviceNotFoundError
 from ring_intercom.core.interfaces.intercom import IntercomService
 

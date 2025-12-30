@@ -19,7 +19,6 @@ from ring_intercom.infra.ring.service import RingService
 from ring_intercom.usecases.list_devices import DeviceInfo, ListDevicesUseCase
 from ring_intercom.usecases.unlock_door import UnlockDoorUseCase
 
-
 # Global service instance (in production, use proper DI container)
 service: RingService | None = None
 
@@ -64,9 +63,9 @@ async def list_devices():
         devices = await use_case.execute()
         return devices
     except AuthenticationError as e:
-        raise HTTPException(status_code=401, detail=str(e))
+        raise HTTPException(status_code=401, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @app.post("/unlock", response_model=UnlockResponse)
@@ -85,13 +84,13 @@ async def unlock_door(request: UnlockRequest):
             message=f"Door unlocked successfully for device {device_id}",
         )
     except AuthenticationError as e:
-        raise HTTPException(status_code=401, detail=str(e))
+        raise HTTPException(status_code=401, detail=str(e)) from e
     except DeviceNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=str(e)) from e
     except UnlockError as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @app.get("/health")
