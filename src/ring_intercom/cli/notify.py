@@ -97,6 +97,7 @@ async def main() -> None:
     except KeyboardInterrupt:
         logger.info("⏹️  Stopping service...")
     finally:
+        await notification_service.close()
         await service.close()
 
 

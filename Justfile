@@ -33,6 +33,10 @@ run:
 notify:
     PYTHONPATH=src poetry run python -m ring_intercom.cli.notify
 
+# Test KDE notifications without Ring connection (simulated call)
+test-notify:
+    PYTHONPATH=src poetry run python -m ring_intercom.cli.test_notify
+
 # Manually unlock the door
 unlock:
     PYTHONPATH=src poetry run python -m ring_intercom.cli.unlock

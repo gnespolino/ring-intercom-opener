@@ -9,6 +9,7 @@ packages = [{include = "ring_intercom", from = "src"}]
 [tool.poetry.dependencies]
 python = "^3.12"
 ring-doorbell = "^0.9.13"
+dbus-next = "^0.2.3"
 
 
 [tool.poetry.group.dev.dependencies]
