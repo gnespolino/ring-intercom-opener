@@ -53,13 +53,19 @@ The project is a Python 3.12 application that implements an abstraction layer ov
 - **Cleanup**: Necessary `notification_service.close()` to cancel monitor task and close bus
 
 ## Implemented Features
-- ✅ Automatic opening daemon mode (console logging)
+- ✅ Automatic opening daemon mode (console logging) - uses `AutoUnlockUseCase`
 - ✅ Manual opening via CLI
-- ✅ Interactive KDE Plasma desktop notifications with "Open" button
+- ✅ Interactive KDE Plasma desktop notifications with "Open" button - uses `listen_for_calls()` directly
 - ✅ Notification test without Ring (simulated call)
 - ✅ Complete test suite with pytest (100% coverage use cases)
 - ✅ Custom domain exceptions (AuthenticationError, DeviceNotFoundError, UnlockError)
 - ✅ Configuration via environment variables
+
+## Recent Bug Fixes
+- **2025-12-30**: Fixed `cli/notify.py` using `AutoUnlockUseCase` which caused double door opening
+  - Problem: `AutoUnlockUseCase` automatically unlocks on call detection, but `notify.py` should only show notification and wait for user click
+  - Solution: Removed `AutoUnlockUseCase` from `notify.py` and call `service.listen_for_calls()` directly
+  - Now: `cli/main.py` uses `AutoUnlockUseCase` for auto-unlock, `cli/notify.py` uses `listen_for_calls()` for manual choice
 
 ## TODO / Next Steps
 - [ ] Implement alternative push notifications (Telegram/Matrix/ntfy)
