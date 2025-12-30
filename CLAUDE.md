@@ -16,8 +16,10 @@ just auth           # Interactive authentication (requires 2FA)
 
 **Running the Application:**
 ```bash
-just run            # Start daemon mode (auto-open on incoming calls)
+just run            # Start daemon mode (auto-open on incoming calls - console logging)
+just notify         # Start daemon with KDE Plasma notifications (interactive "Apri" button)
 just unlock         # Manually unlock the door (interactive)
+just test-notify    # Test KDE notifications without Ring connection (simulated call)
 ```
 
 **Code Quality:**
@@ -29,9 +31,11 @@ just test           # Run pytest
 
 **Run Individual Modules:**
 ```bash
-PYTHONPATH=src poetry run python -m ring_intercom.cli.main    # Auto-unlock daemon
-PYTHONPATH=src poetry run python -m ring_intercom.cli.unlock  # Manual unlock
-PYTHONPATH=src poetry run python -m ring_intercom.infra.ring.auth  # Auth setup
+PYTHONPATH=src poetry run python -m ring_intercom.cli.main       # Auto-unlock daemon
+PYTHONPATH=src poetry run python -m ring_intercom.cli.notify     # KDE notification daemon
+PYTHONPATH=src poetry run python -m ring_intercom.cli.unlock     # Manual unlock
+PYTHONPATH=src poetry run python -m ring_intercom.cli.test_notify # Test notifications
+PYTHONPATH=src poetry run python -m ring_intercom.infra.ring.auth # Auth setup
 ```
 
 ## Architecture
@@ -40,21 +44,26 @@ The project follows **Clean Architecture** principles with clear separation of c
 
 ```
 src/ring_intercom/
-├── core/              # Domain Layer (enterprise business rules)
-│   ├── exceptions.py  # Domain exceptions
-│   └── interfaces/    # Abstract interfaces
-│       └── intercom.py
-├── usecases/          # Application Layer (business logic - REUSABLE)
-│   ├── auto_unlock.py # Auto-unlock on call detection
-│   ├── unlock_door.py # Manual unlock
-│   └── list_devices.py# List available devices
-├── infra/             # Infrastructure Layer (external services)
-│   └── ring/
-│       ├── service.py # RingService (implements IntercomService)
-│       └── auth.py    # Authentication flow with 2FA
-└── cli/               # Presentation Layer (CLI-specific)
-    ├── main.py        # Daemon mode CLI
-    └── unlock.py      # Manual unlock CLI
+├── core/                  # Domain Layer (enterprise business rules)
+│   ├── exceptions.py      # Domain exceptions (AuthenticationError, DeviceNotFoundError, UnlockError)
+│   └── interfaces/        # Abstract interfaces
+│       ├── intercom.py    # IntercomService interface
+│       └── notification.py# NotificationService interface
+├── usecases/              # Application Layer (business logic - REUSABLE)
+│   ├── auto_unlock.py     # Auto-unlock on call detection (with callbacks)
+│   ├── unlock_door.py     # Manual unlock
+│   └── list_devices.py    # List available devices (returns DeviceInfo DTOs)
+├── infra/                 # Infrastructure Layer (external services)
+│   ├── ring/
+│   │   ├── service.py     # RingService (implements IntercomService)
+│   │   └── auth.py        # Authentication flow with 2FA
+│   └── notifications/
+│       └── kde.py         # KDENotificationService (native DBus)
+└── cli/                   # Presentation Layer (CLI-specific)
+    ├── main.py            # Daemon mode CLI (console logging)
+    ├── notify.py          # Daemon mode with KDE notifications
+    ├── unlock.py          # Manual unlock CLI
+    └── test_notify.py     # Test notifications without Ring
 ```
 
 ### Dependency Rule
@@ -70,9 +79,15 @@ This allows the same business logic to be reused in different contexts (CLI, web
 
 ### Key Components
 
-- **Domain Interfaces:** `IntercomService` defines operations: `connect()`, `get_devices()`, `find_intercom_device()`, `unlock_door()`, `listen_for_calls()`
+- **Domain Interfaces:**
+  - `IntercomService`: Defines operations: `connect()`, `get_devices()`, `find_intercom_device()`, `unlock_door()`, `listen_for_calls()`
+  - `NotificationService`: Defines `show_call_notification()` for desktop notifications
 - **Use Cases:** Encapsulate business logic (e.g., `UnlockDoorUseCase`, `AutoUnlockUseCase`)
-- **Implementation:** `RingService` uses `python-ring-doorbell` library
+  - Use callback pattern for event notifications (on_call_detected, on_unlock_success, on_unlock_error)
+- **Implementations:**
+  - `RingService`: Uses `python-ring-doorbell` library for Ring API
+  - `KDENotificationService`: Uses `dbus-next` for native async DBus communication
+- **DTOs:** `DeviceInfo` dataclass for clean data transformation
 - **Async-First:** All I/O operations use `asyncio`
 
 ### Critical Implementation Details
@@ -96,6 +111,21 @@ This allows the same business logic to be reused in different contexts (CLI, web
 - Must call `auth.async_close()` to properly close aiohttp sessions
 - Add `await asyncio.sleep(0.1)` after close to allow connectors to terminate
 - Without this, you'll see "Unclosed connector" warnings
+- For notifications, call `notification_service.close()` to cancel monitor task and close DBus
+
+**KDE Notifications (DBus):**
+- **Library:** Uses `dbus-next` for native async DBus (6x faster than subprocess calls)
+- **Interface:** `org.freedesktop.Notifications` standard interface
+- **Critical:** Must add **explicit match rule** to receive signals:
+  ```python
+  match_rule = f"type='signal',interface='org.freedesktop.Notifications',member='ActionInvoked'"
+  await bus.call(Message(..., member="AddMatch", body=[match_rule]))
+  ```
+- **Without the match rule**, ActionInvoked signals won't be received by the handler
+- **Actions format:** Flat array `["action_id", "Label", ...]` alternating ID and label
+- **Hints:** Use `Variant` types - `urgency: Variant("y", 2)` for critical notifications
+- **Signal monitoring:** Run `_monitor_action_signals()` as background task, register handler with `bus.add_message_handler()`
+- **Callback storage:** Store `on_open_clicked` callbacks in dict keyed by notification_id
 
 ## Configuration
 
@@ -109,10 +139,26 @@ This allows the same business logic to be reused in different contexts (CLI, web
 2. **Device Categories:** Don't assume intercoms are in `doorbots` - check `other` category
 3. **Session Cleanup:** Always close the auth session properly or you'll leak connections
 4. **PYTHONPATH:** When running modules directly, set `PYTHONPATH=src`
+5. **DBus Match Rules:** MUST add explicit match rule before signals can be received - this is not optional
+6. **Notification Lifetime:** Desktop notifications disappear when the process exits - use Event-based waiting or keep process alive
+
+## Testing
+
+The project uses pytest with 100% coverage on use cases:
+```bash
+just test  # Run full test suite with pytest
+```
+
+Tests use `MockIntercomService` for isolated unit testing. See `tests/conftest.py` for fixtures.
 
 ## TODO / Future Enhancements
 
-- [ ] Implement push notifications (Telegram/Matrix) on door unlock
+- [x] KDE Plasma desktop notifications with interactive buttons
+- [x] Test suite with pytest (100% use case coverage)
+- [x] Custom domain exceptions
+- [ ] Implement push notifications (Telegram/Matrix/ntfy) on door unlock
 - [ ] Add file-based logging with rotation
 - [ ] Create Docker image or systemd unit for permanent deployment
 - [ ] Handle rate limiting cases in polling loop
+- [ ] Extend test coverage to infrastructure layer
+- [ ] Add integration tests with Ring API mock
